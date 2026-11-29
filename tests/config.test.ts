@@ -301,6 +301,26 @@ test('every spelling of ~ the grammar accepts is expanded, not resolved against 
   assert.equal(resolveReferencePath('/project', './docs'), path.resolve('/project', 'docs'));
 });
 
+test('a GitHub repository at @ref reads the same as at #ref', () => {
+  // Agents write `github:nodejs/undici@v7.30.0` unprompted. Unrecognized, the `@v7.30.0`
+  // rode into the clone URL and failed as a repository that does not exist.
+  for (const spec of ['github:acme/chess-engine@v2.1.0', 'acme/chess-engine@v2.1.0']) {
+    assert.deepEqual(classifySource(spec), classifySource('github:acme/chess-engine#v2.1.0'), spec);
+  }
+  // A monorepo tag carries an `@` of its own, and only the first one ends the name.
+  assert.deepEqual(classifySource('acme/toolkit@widgets@1.4.0'), {
+    kind: 'git',
+    repository: 'github:acme/toolkit',
+    ref: 'widgets@1.4.0',
+  });
+  assert.throws(() => classifySource('acme/chess-engine@v2#main'), /names a ref twice/);
+
+  // The shapes an `@` already meant something in are untouched.
+  assert.equal(classifySource('git@github.com:acme/chess-engine').kind, 'git');
+  assert.equal(classifySource('@acme/ui@1.0.0').kind, 'package');
+  assert.equal(classifySource('npm:@acme/ui@1.0.0').kind, 'package');
+});
+
 test('a set may not take a name a reference already has', () => {
   // A set and its member are the same kind of handle, so they cannot both be `instrument`.
   assert.throws(

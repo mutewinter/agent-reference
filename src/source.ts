@@ -29,6 +29,13 @@ const WINDOWS_ABSOLUTE = /^(?:[A-Za-z]:[\\/]|\\\\)/;
 const GIT_URL = /^(github:|git@|ssh:|git\+|https?:\/\/|file:\/\/)/;
 /** Only scoped npm names contain a slash, so this cannot collide with a package name. */
 const OWNER_REPO = /^[\w.-]+\/[\w.-]+(#[\w./-]+)?$/;
+/**
+ * `owner/repo@ref`, the spelling agents reach for before `#ref`, read the same way. GitHub
+ * owner and repository names cannot hold an `@`, so the first one ends the name, and the ref
+ * may carry more of them, as a monorepo's `pkg@1.2.3` tags do. Left unrecognized, the `@ref`
+ * rode into the clone URL and came back as a repository that does not exist.
+ */
+const GITHUB_AT_REF = /^(?:github:)?([\w.-]+\/[\w.-]+)@([^#\s]+)$/;
 
 export class UnknownSourceError extends Error {}
 
@@ -46,6 +53,15 @@ export function classifySource(spec: string): ClassifiedSource {
   if (value.startsWith('file:') && !value.startsWith('file://')) {
     throw new UnknownSourceError(
       `"${value}" is not a source. Write "${value.slice('file:'.length)}" to read that checkout where it lives, which keeps its history and its uncommitted work with it. That is not the same thing: a file:// URL with an absolute path clones it into the store at one commit instead, which is a snapshot and goes stale.`,
+    );
+  }
+
+  const [, atRepository, atRef] = GITHUB_AT_REF.exec(value) ?? [];
+  if (atRepository && atRef)
+    return { kind: 'git', repository: `github:${atRepository}`, ref: atRef };
+  if (/^(?:github:)?[\w.-]+\/[\w.-]+@[^#]*#/.test(value)) {
+    throw new UnknownSourceError(
+      `"${value}" names a ref twice, once after "@" and once after "#". Keep one of them.`,
     );
   }
 

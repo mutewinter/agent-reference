@@ -54,7 +54,7 @@ Every value is an object, and it holds either `source` or `references`: the firs
 | --- | --- | --- |
 | `./x`, `../x`, `~/x`, `/x` | a path on this machine, read where it lives | `"./docs/decisions"` |
 | `github:owner/repo`, `owner/repo` | a repository, at its default branch | `"github:openai/codex"` |
-| either, with `#ref` | a repository at a tag, branch, or commit | `"openai/codex#v0.20.0"` |
+| either, with `#ref` or `@ref` | a repository at a tag, branch, or commit | `"openai/codex#v0.20.0"` |
 | a git URL, `git@`, `ssh:`, `https://…git`, `file://` | any git remote | `"https://git.acme.dev/ui.git"` |
 | `npm:name@version`, `name@version` | a package at an exact version | `"npm:zod@3.22.0"` |
 
