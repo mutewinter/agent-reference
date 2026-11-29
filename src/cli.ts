@@ -9,6 +9,7 @@ import {
   getActivityReport,
   recordActivity,
   recordingDisabled,
+  usageLogPath,
   type ActivityReference,
 } from './activity.ts';
 import { formatActivityLog, formatActivityReport } from './activity-format.ts';
@@ -25,6 +26,7 @@ import {
   formatValidationReport,
 } from './cli-format.ts';
 import { cloneReferences } from './core.ts';
+import { defaultStoreDir } from './git.ts';
 import { getReferences } from './get.ts';
 import { briefSteps, formatInitBrief } from './init-format.ts';
 import { surveyProject } from './init.ts';
@@ -266,10 +268,16 @@ async function run(options: CliOptions, performed: RunRecord): Promise<void> {
       const progress = drawing ? auditProgress((text) => process.stdout.write(text)) : undefined;
       const report = await getAuditReport({ days: options.days, progress: progress?.update });
       progress?.clear();
+      // A usage log with anything in it means this machine already runs the tool.
+      const inUse = await fs
+        .stat(usageLogPath(defaultStoreDir()))
+        .then((stat) => stat.size > 0)
+        .catch(() => false);
       write(options, report, (result) =>
         formatAuditReport(result, {
           color: humanOutput && !process.env.NO_COLOR,
           tilde: humanOutput,
+          inUse,
         }),
       );
       return;

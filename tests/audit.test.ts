@@ -5,6 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 
 import { getAuditReport } from '../src/audit.ts';
+import { formatAuditReport } from '../src/audit-format.ts';
 
 /**
  * Every fixture here is a home directory with transcripts in it, so nothing
@@ -211,4 +212,21 @@ test('a machine with no transcripts says where it looked', async (t) => {
   assert.equal(report.missing.length, 3, 'every store it knows about is named');
   assert.ok(report.missing.every((target) => target.startsWith(home)));
   assert.equal(report.sessions, 0);
+});
+
+test('the setup prompt is for a machine that does not run the tool yet', async (t) => {
+  const home = await makeHome({
+    '.claude/projects/app/session.jsonl': claudeCall('WebSearch', { query: 'zod v4 migration' }),
+  });
+  t.after(() => fs.rm(home, { recursive: true, force: true }));
+
+  const report = await getAuditReport({ home });
+  const options = { color: false, tilde: false };
+
+  assert.match(formatAuditReport(report, options), /searched or fetched the web/);
+  assert.match(formatAuditReport(report, options), /paste this prompt/);
+  // Offering setup to someone who already took it reads as the tool not knowing it is installed.
+  const inUse = formatAuditReport(report, { ...options, inUse: true });
+  assert.doesNotMatch(inUse, /paste this prompt/);
+  assert.match(inUse, /1 of 1 session matched at least one pattern\.\n$/);
 });

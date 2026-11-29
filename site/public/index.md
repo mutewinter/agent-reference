@@ -445,7 +445,7 @@ Scanned local agent sessions (all time):
 
   guessed an API and had it rejected         2  4%
     ⎿ error TS2305: 'zod' has no exported member 'strictObject'
-  went to the web for documentation          5  9%
+  searched or fetched the web                5  9%
     ⎿ WebFetch(https://effect.website/docs/platform/file-system)
   read a published build                     3  5%
     ⎿ Read(~/code/my-app/node_modules/effect/dist/FileSystem.js)

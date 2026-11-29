@@ -30,7 +30,7 @@ The author's own machine, measured 2026-08-19: 209 reference directories, 188 gi
 
 Every fourth conversation, a human was the retrieval layer.
 
-That measurement is now a command, so the evidence a reader weighs is their own rather than the author's. `audit` reads the transcript stores their harnesses already wrote and counts the sessions where an agent guessed an API and had it rejected, went to the web for documentation, read a published build, or cloned a repository into a temp directory, quoting the line each count came out of. It reads only, it sends nothing, and it answers before anything is installed, which is why it is what the page offers a reader who is not yet convinced.
+That measurement is now a command, so the evidence a reader weighs is their own rather than the author's. `audit` reads the transcript stores their harnesses already wrote and counts the sessions where an agent guessed an API and had it rejected, searched or fetched the web, read a published build, or cloned a repository into a temp directory, quoting the line each count came out of. It reads only, it sends nothing, and it answers before anything is installed, which is why it is what the page offers a reader who is not yet convinced.
 
 ## Use cases, in the order they convince
 

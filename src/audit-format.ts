@@ -6,6 +6,11 @@ export interface AuditFormatOptions {
   color: boolean;
   /** Shorten home paths to `~/...`. Only for humans; piped output keeps literal paths. */
   tilde: boolean;
+  /**
+   * Whether this machine has run agent-reference before, so the prompt to set it up is
+   * advice for someone who already took it.
+   */
+  inUse?: boolean;
 }
 
 const ANSI = { dim: '2', yellow: '33' } as const;
@@ -74,14 +79,17 @@ function counts(report: AuditReport, options: AuditFormatOptions): string {
   return `${lines.join('\n')}\n`;
 }
 
-/** Summarizes the matches and gives the human a prompt to paste into their agent. */
+/** Summarizes the matches and, on a machine new to this tool, gives the human a prompt to paste into their agent. */
 function footer(report: AuditReport, options: AuditFormatOptions): string {
   if (report.affected === 0) {
     return `No sessions matched these patterns.\n${paint('Session data stayed on this machine.', 'dim', options.color)}\n`;
   }
 
+  const summary = `${report.affected.toLocaleString()} of ${sessionCount(report.sessions)} matched at least one pattern.`;
+  if (options.inUse) return `${summary}\n`;
+
   return [
-    `${report.affected.toLocaleString()} of ${sessionCount(report.sessions)} matched at least one pattern.`,
+    summary,
     '',
     'To give your agent readable dependency source, paste this prompt:',
     '',

@@ -34,7 +34,9 @@ export const FINDINGS: Finding[] = [
   },
   {
     id: 'web',
-    title: 'went to the web for documentation',
+    // Any search or fetch, whatever it was for: the transcript does not say which were
+    // after documentation, so the title claims no more than the pattern measures.
+    title: 'searched or fetched the web',
     evidence: 'a web search or fetch tool ran',
   },
   {
