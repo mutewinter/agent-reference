@@ -77,7 +77,7 @@ export function formatStatusReport(
     pushSection(
       sections,
       scopeSection(
-        fileLabel(report.localConfigPath, 'agent-reference.local.json', 'this machine'),
+        fileLabel(report.localConfigPath, 'agent-reference.local.json', localLabel(report)),
         'local',
         local,
         report.references,
@@ -333,6 +333,15 @@ function emptyStateHint(report: AgentReferenceStatusReport): string {
   );
 
   return lines.join('\n');
+}
+
+/**
+ * A worktree reads the main checkout's local config, and says so: that file is the one to
+ * edit, and one written beside the worktree's own config would replace it there.
+ */
+function localLabel(report: AgentReferenceStatusReport): string {
+  const dir = report.localConfigPath ? path.dirname(report.localConfigPath) : null;
+  return dir && dir !== report.projectRoot ? `this machine, read from ${dir}` : 'this machine';
 }
 
 function fileLabel(configPath: string | null, fallback: string, label: string): string {

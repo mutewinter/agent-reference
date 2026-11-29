@@ -31,3 +31,4 @@ One Markdown file per decision, named for the date it was made: `YYYY-MM-DD-shor
 | 2026-09-10 | [A run is attributed only when it says so](2026-09-10-a-run-is-attributed-only-when-it-says-so.md) |
 | 2026-09-10 | [The pitch is counted, not claimed, off the reader's own transcripts](2026-09-10-the-pitch-is-counted-not-claimed.md) |
 | 2026-09-23 | [Activity counts what agents read, off their transcripts](2026-09-23-activity-counts-what-agents-read.md) |
+| 2026-11-29 | [A worktree reads the main checkout's local config](2026-11-29-a-worktree-reads-the-main-checkouts-local-config.md) |

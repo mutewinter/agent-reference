@@ -134,6 +134,8 @@ Every entry is `"<name>": { "source": …, "description": … }`, wherever it la
 
 `agent-reference.local.json` is gitignored and overrides same-named entries; machine paths and private references live there and never reach a commit. `validate` enforces that mechanically: a machine path in the committed file is an error whichever entry holds it, whether a path source, a `file://` repository, or `cacheDir`, and so is `agent-reference.local.json` itself being tracked by git. `status` reports the same path leaks as warnings, so the config gets checked on a command you already run.
 
+A linked git worktree never has a copy of the gitignored file, so one without its own reads the main checkout's, at the same place in that checkout, and resolves its relative paths from there. `status` names the file it read. Edit that one: a local file written in the worktree replaces it there rather than adding to it.
+
 A local checkout is read where it lives, so it stays current and you see uncommitted work. A `file://` URL with an absolute path clones it into the store at a commit instead, which is a snapshot and goes stale; reach for it only when you need a fixed point.
 
 A path may name a file as easily as a folder: one note out of a vault, a checklist, a spec. The config declares the path and nothing more, so `status` reports whether it is a `file` or a `folder` from what it finds on disk, and a folder that later becomes a file needs no config change.

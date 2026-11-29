@@ -13,6 +13,8 @@ import type {
   ConfiguredReference,
   LoadedAgentReferenceConfig,
 } from './types.ts';
+import { findLinkedWorktree, mainCheckoutPath } from './worktree.ts';
+import type { LinkedWorktree } from './worktree.ts';
 
 export const DEFAULT_CONFIG_FILE = 'agent-reference.json';
 export const DEFAULT_LOCAL_CONFIG_FILE = 'agent-reference.local.json';
@@ -72,7 +74,7 @@ export async function loadAgentReferenceConfig(
   projectRoot: string,
 ): Promise<LoadedAgentReferenceConfig | null> {
   const configPath = await findConfigFile(projectRoot, DEFAULT_CONFIG_FILE);
-  const localPath = await findConfigFile(projectRoot, DEFAULT_LOCAL_CONFIG_FILE);
+  const localPath = await findLocalConfigFile(projectRoot);
 
   if (!configPath && !localPath) return null;
 
@@ -82,6 +84,9 @@ export async function loadAgentReferenceConfig(
   const localConfig = localPath
     ? parseConfig(await readConfigJson(localPath), localPath)
     : emptyConfig();
+  if (localPath && path.dirname(localPath) !== projectRoot) {
+    rebaseRelativeSources(localConfig, path.dirname(localPath));
+  }
   for (const reference of localConfig.references) {
     reference.scope = 'local';
   }
@@ -93,6 +98,53 @@ export async function loadAgentReferenceConfig(
   assertMergedNamesAreFree(config, configPath, localPath);
 
   return { path: configPath, localPath, config };
+}
+
+/**
+ * The local config a directory reads: its own, or, in a linked git worktree that has none,
+ * the one at the same place in the main checkout. The local file is gitignored, so no
+ * worktree ever has a copy, and without this every machine-specific reference vanished in
+ * one while the committed config beside it kept working, which reads as the names being
+ * undeclared. A worktree that writes a local file of its own reads that one instead.
+ *
+ * `worktree` is for a caller walking up through many directories of one worktree, so the
+ * `.git` lookup runs once rather than at every level.
+ */
+export async function findLocalConfigFile(
+  dir: string,
+  worktree?: LinkedWorktree | null,
+): Promise<string | null> {
+  const own = await findConfigFile(dir, DEFAULT_LOCAL_CONFIG_FILE);
+  if (own) return own;
+
+  const linked = worktree === undefined ? await findLinkedWorktree(dir) : worktree;
+  const counterpart = linked ? mainCheckoutPath(linked, dir) : null;
+  return counterpart ? findConfigFile(counterpart, DEFAULT_LOCAL_CONFIG_FILE) : null;
+}
+
+/**
+ * A local config read from the main checkout was written against that directory, so its
+ * relative paths are made absolute there before anything resolves them against the
+ * worktree, where `../internal` would name a sibling of the worktree instead.
+ */
+function rebaseRelativeSources(config: AgentReferenceConfig, dir: string): void {
+  for (const reference of config.references) {
+    if (reference.kind === 'path' && isRelativePath(reference.path)) {
+      reference.path = path.resolve(dir, reference.path);
+    }
+    const repository = reference.kind === 'package' ? reference.repository : null;
+    if (reference.kind === 'package' && repository?.startsWith('file:')) {
+      const target = repository.slice('file:'.length);
+      if (!repository.startsWith('file://') && isRelativePath(target)) {
+        reference.repository = `file:${path.resolve(dir, target)}`;
+      }
+    }
+  }
+  if (config.cacheDir?.startsWith('.')) config.cacheDir = path.resolve(dir, config.cacheDir);
+}
+
+function isRelativePath(value: string): boolean {
+  return !/^~([/\\]|$)/u.test(value) && !path.isAbsolute(value) && !path.win32.isAbsolute(value);
 }
 
 async function readConfigJson(configPath: string): Promise<unknown> {

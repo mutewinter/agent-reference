@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 import { scanBunDependencies } from './bun-lock.ts';
-import { DEFAULT_CONFIG_FILE, DEFAULT_LOCAL_CONFIG_FILE } from './config.ts';
+import { DEFAULT_CONFIG_FILE, findLocalConfigFile } from './config.ts';
 import { pathExists } from './fs-utils.ts';
 import { scanNpmDependencies } from './npm-lock.ts';
 import { scanPnpmDependencies } from './pnpm-lock.ts';
@@ -14,6 +14,7 @@ import type {
   ProjectContext,
   ScanProjectOptions,
 } from './types.ts';
+import { findLinkedWorktree } from './worktree.ts';
 
 const LOCKFILE_CANDIDATES: Array<{ file: string; packageManager: PackageManager }> = [
   { file: 'pnpm-lock.yaml', packageManager: 'pnpm' },
@@ -118,13 +119,18 @@ export async function scanResolvedProject(
   }
 }
 
+/**
+ * A directory anchors the project when it holds either config, and in a linked worktree a
+ * local config at the same place in the main checkout counts as held, since the worktree can
+ * never have its own copy of a gitignored file.
+ */
 async function findNearestConfigDir(startDir: string): Promise<string | null> {
+  const worktree = await findLinkedWorktree(startDir);
   let current = startDir;
 
   while (true) {
-    for (const file of [DEFAULT_CONFIG_FILE, DEFAULT_LOCAL_CONFIG_FILE]) {
-      if (await pathExists(path.join(current, file))) return current;
-    }
+    if (await pathExists(path.join(current, DEFAULT_CONFIG_FILE))) return current;
+    if (await findLocalConfigFile(current, worktree)) return current;
 
     const parent = path.dirname(current);
     if (parent === current) return null;
