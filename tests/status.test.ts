@@ -6,7 +6,7 @@ import test from 'node:test';
 
 import { manifestReferencePath } from '../src/git.ts';
 import { stateFilePath } from '../src/manifest.ts';
-import { shippedSkillDir } from '../src/skill.ts';
+import { checkSkill, shippedSkillDir, staleSkillNotices } from '../src/skill.ts';
 import { getStatusReport } from '../src/status.ts';
 import type { AgentReferenceManifest, AgentReferenceManifestReference } from '../src/types.ts';
 
@@ -565,4 +565,62 @@ test('a skill copy that no longer matches this version is reported where status 
   assert.equal(current.problems.filter((problem) => /skill at/.test(problem.summary)).length, 0);
 
   await fs.rm(home, { recursive: true, force: true });
+});
+
+test('get mentions a stale skill copy at most once a day', async () => {
+  const projectRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'agent-reference-notice-test-'));
+  const storeDir = path.join(projectRoot, 'store');
+  const installed = path.join(projectRoot, '.agents', 'skills', 'agent-reference');
+  await fs.mkdir(installed, { recursive: true });
+  await fs.writeFile(path.join(installed, 'SKILL.md'), 'an older wording\n');
+
+  const morning = new Date('2026-11-02T09:00:00Z');
+  const first = await staleSkillNotices(projectRoot, HOME_DIR, storeDir, morning);
+  assert.equal(first.length, 1);
+  // The user is the one who can act on it, and never sees this output.
+  assert.match(first[0]?.fix ?? '', /^Tell the user/);
+
+  const evening = new Date('2026-11-02T21:00:00Z');
+  assert.deepEqual(await staleSkillNotices(projectRoot, HOME_DIR, storeDir, evening), []);
+
+  const nextDay = new Date('2026-11-03T09:00:00Z');
+  assert.equal((await staleSkillNotices(projectRoot, HOME_DIR, storeDir, nextDay)).length, 1);
+
+  // A current copy is never mentioned, however long it has been.
+  await fs.copyFile(path.join(shippedSkillDir(), 'SKILL.md'), path.join(installed, 'SKILL.md'));
+  const later = new Date('2026-11-09T09:00:00Z');
+  assert.deepEqual(await staleSkillNotices(projectRoot, HOME_DIR, storeDir, later), []);
+});
+
+test('a store that cannot be written to repeats the notice rather than failing', async () => {
+  const projectRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'agent-reference-notice-test-'));
+  const installed = path.join(projectRoot, '.agents', 'skills', 'agent-reference');
+  await fs.mkdir(installed, { recursive: true });
+  await fs.writeFile(path.join(installed, 'SKILL.md'), 'an older wording\n');
+  // A file where the store directory should be, so nothing beneath it can be created.
+  const storeDir = path.join(projectRoot, 'not-a-directory');
+  await fs.writeFile(storeDir, '');
+
+  const now = new Date('2026-11-02T09:00:00Z');
+  assert.equal((await staleSkillNotices(projectRoot, HOME_DIR, storeDir, now)).length, 1);
+  assert.equal((await staleSkillNotices(projectRoot, HOME_DIR, storeDir, now)).length, 1);
+});
+
+test('one skill directory reached through a link is one copy', async () => {
+  const projectRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'agent-reference-skill-link-test-'));
+  await fs.mkdir(path.join(projectRoot, '.agents', 'skills', 'agent-reference'), {
+    recursive: true,
+  });
+  await fs.writeFile(
+    path.join(projectRoot, '.agents', 'skills', 'agent-reference', 'SKILL.md'),
+    'an older wording\n',
+  );
+  await fs.mkdir(path.join(projectRoot, '.claude'));
+  await fs.symlink('../.agents/skills', path.join(projectRoot, '.claude', 'skills'));
+
+  const check = await checkSkill(projectRoot, HOME_DIR);
+  assert.deepEqual(
+    check.copies.map((copy) => path.relative(projectRoot, copy.path)),
+    [path.join('.agents', 'skills', 'agent-reference')],
+  );
 });

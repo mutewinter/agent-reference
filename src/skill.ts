@@ -3,7 +3,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { pathExists } from './fs-utils.ts';
+import { pathExists, readJsonFile } from './fs-utils.ts';
+import type { AgentReferenceProblem } from './types.ts';
 
 export interface SkillInstall {
   /** Directories already holding the skill. */
@@ -48,9 +49,16 @@ export async function findSkill(projectRoot: string, home: string): Promise<Skil
     machineWide,
     ...PROJECT_SKILL_DIRS.map((relative) => path.join(projectRoot, relative)),
   ];
+  // One directory reached by two names is one copy. A project that links .claude/skills to
+  // .agents/skills would otherwise have every finding about its skill reported twice.
   const installed: string[] = [];
+  const seen = new Set<string>();
   for (const candidate of candidates) {
-    if (await pathExists(candidate)) installed.push(candidate);
+    if (!(await pathExists(candidate))) continue;
+    const real = await fs.realpath(candidate).catch(() => candidate);
+    if (seen.has(real)) continue;
+    seen.add(real);
+    installed.push(candidate);
   }
 
   const shipped = shippedSkillDir();
@@ -100,4 +108,62 @@ export async function checkSkill(projectRoot: string, home: string): Promise<Ski
   }
 
   return { source: install.source, copies };
+}
+
+/**
+ * What a stale copy earns, in the same words wherever it is reported. It leads with telling
+ * the user because the user is the one who can act on it and never sees this output: told
+ * only to copy the file over and say so, agents read it as noise next to the task they were
+ * given, and the copies stayed stale.
+ */
+export function staleSkillProblem(copy: SkillCopy, source: string | null): AgentReferenceProblem {
+  const replace = source
+    ? `copy ${path.join(source, SKILL_FILE)} over it. That is theirs to approve: the file is theirs, and a machine-wide one is shared by every project. A skill installed with the skills CLI updates through that instead.`
+    : 'refresh it from the version they installed, since this build ships no skill to compare against.';
+  return {
+    reference: null,
+    about: 'project',
+    severity: 'warning',
+    summary: `The agent-reference skill at ${copy.path} is not the one this version ships, so its wording may not match this CLI.`,
+    fix: `Tell the user in your reply: they do not see this output, and every session here works from the old wording until the copy is replaced. The fix is to ${replace} agent-reference guide always matches this version, whatever the copy says.`,
+    configPatch: null,
+  };
+}
+
+const NOTICE_FILE = path.join('state', 'skill-notices.json');
+const NOTICE_INTERVAL_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The stale copies `get` should mention on this run, each at most once a day, recorded in
+ * the store. `status` lists every stale copy every time it runs, and still two copies on one
+ * machine stayed stale for two months through 46 runs that printed it. `get` is the command
+ * agents run most, so it says it as well, rarely enough that it does not become noise. A
+ * store that cannot be written to means the notice repeats, never that `get` fails.
+ */
+export async function staleSkillNotices(
+  projectRoot: string,
+  home: string,
+  storeDir: string,
+  now: Date = new Date(),
+): Promise<AgentReferenceProblem[]> {
+  const check = await checkSkill(projectRoot, home);
+  const stale = check.copies.filter((copy) => copy.state === 'stale');
+  if (stale.length === 0) return [];
+
+  const file = path.join(storeDir, NOTICE_FILE);
+  const mentioned = await readJsonFile<Record<string, string>>(file).catch(
+    (): Record<string, string> => ({}),
+  );
+  const due = stale.filter((copy) => {
+    const last = Date.parse(mentioned[copy.path] ?? '');
+    return Number.isNaN(last) || now.getTime() - last >= NOTICE_INTERVAL_MS;
+  });
+  if (due.length === 0) return [];
+
+  for (const copy of due) mentioned[copy.path] = now.toISOString();
+  await fs
+    .mkdir(path.dirname(file), { recursive: true })
+    .then(() => fs.writeFile(file, `${JSON.stringify(mentioned, null, 2)}\n`))
+    .catch(() => {});
+  return due.map((copy) => staleSkillProblem(copy, check.source));
 }

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 
@@ -33,10 +34,13 @@ import {
   unsupportedEcosystemMessage,
 } from './package-utils.ts';
 import { resolveProjectStoreDir } from './reference-context.ts';
-import { formatStatusReport } from './status-format.ts';
+import { resolveProjectInput } from './scanner.ts';
+import { staleSkillNotices } from './skill.ts';
+import { formatProblem, formatStatusReport } from './status-format.ts';
 import { getStatusReport } from './status.ts';
 import { formatVersionsReport, getVersionsReport } from './versions.ts';
 import { inspectStore } from './store.ts';
+import type { AgentReferenceProblem } from './types.ts';
 import { validateConfig } from './validate.ts';
 
 /**
@@ -174,12 +178,16 @@ async function run(options: CliOptions, performed: RunRecord): Promise<void> {
       performed.warnings.push(
         ...results.flatMap((result) => (result.problem ? [result.problem.summary] : [])),
       );
+      const notices = await skillNotices();
+      performed.warnings.push(...notices.map((notice) => notice.summary));
       if (options.path) {
         process.stdout.write(formatGetPaths(results));
         process.stderr.write(formatGetProblems(results));
-        return;
+      } else {
+        write(options, results, (result) => formatGetResults(result, format));
       }
-      write(options, results, (result) => formatGetResults(result, format));
+      // stderr whatever the format, so `--json` and `--path` keep stdout to their contract.
+      if (notices.length > 0) process.stderr.write(`${notices.map(formatProblem).join('\n')}\n`);
       return;
     }
     case 'versions': {
@@ -297,6 +305,20 @@ async function run(options: CliOptions, performed: RunRecord): Promise<void> {
  * `agent-reference clone zod` is what an agent writes first, so a bare name that is not a
  * path on disk is a reference selector rather than a project path.
  */
+/**
+ * Stale skill copies for this project that are due a mention. A failure here never fails the
+ * `get` that already succeeded, so it answers nothing rather than throwing.
+ */
+async function skillNotices(): Promise<AgentReferenceProblem[]> {
+  try {
+    const project = await resolveProjectInput(null);
+    const storeDir = await resolveProjectStoreDir(null);
+    return await staleSkillNotices(project.projectRoot, os.homedir(), storeDir);
+  } catch {
+    return [];
+  }
+}
+
 async function splitPositionals(
   options: CliOptions,
 ): Promise<{ projectPath: string | null; references: string[] }> {
