@@ -280,6 +280,12 @@ async function getPackage(
     throw new Error(
       `${name} is a workspace package in this repository, at ${workspaceMatch(name, context)}. Its source is already on disk, so there is nothing to materialize; open that directory directly.`,
     );
+  } else if (
+    context.loadedConfig &&
+    !context.project.lockfileUnreadable &&
+    !explicitEcosystem(spec)
+  ) {
+    throw new Error(undeclaredNameMessage(name, context));
   } else {
     // Nothing here installs it, which is the "look at a library I might adopt" case rather
     // than an error. The result says where the version came from, so it cannot be mistaken
@@ -308,6 +314,27 @@ async function getPackage(
     versionSource,
     lockfileUnreadable: context.project.lockfileUnreadable,
   });
+}
+
+/** Whether the spec names its registry, as `npm:name` does, rather than being a bare name. */
+function explicitEcosystem(spec: string): boolean {
+  return spec.startsWith(`${SUPPORTED_ECOSYSTEM}:`);
+}
+
+/**
+ * A bare name in a project with a config, that the config does not declare and nothing
+ * installs. It is almost always a name for something the user has, a sibling repository or
+ * an app by its nickname, rather than a package to adopt. Resolving it against the registry
+ * handed back whatever stranger owns that npm name, cloned and verified, or told the agent
+ * to add a repository override for a package nobody meant. `npm:name` still asks the
+ * registry on purpose.
+ */
+function undeclaredNameMessage(name: string, context: LoadedReferenceContext): string {
+  const files = [context.loadedConfig?.path, context.loadedConfig?.localPath]
+    .filter((file): file is string => Boolean(file))
+    .map((file) => path.basename(file))
+    .join(' and ');
+  return `"${name}" is not declared in ${files}, and nothing in this project installs it. ${knownSelectorsMessage(context.config)} If a repository, app, or folder was meant, ask the user where it is rather than searching for it. For the npm package of that name at the registry's latest, ask for npm:${name}.`;
 }
 
 /**

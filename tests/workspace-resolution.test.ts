@@ -85,6 +85,50 @@ test('a package this project does not install says the version came from the reg
   assert.equal(result?.recorded, false);
 });
 
+test('a bare name a config does not declare and nothing installs is refused, not fetched', async () => {
+  const { projectRoot, storeDir } = await workspace('undeclared');
+  await fs.writeFile(
+    path.join(projectRoot, 'agent-reference.json'),
+    JSON.stringify({
+      references: { 'company-api': { source: '../company-api', description: 'The API repo' } },
+    }),
+  );
+  const fetched: string[] = [];
+  const fetchImpl = async (url: string | URL | Request) => {
+    fetched.push(url instanceof Request ? url.url : url.toString());
+    return new Response('{}', { status: 404 });
+  };
+
+  // An agent reaching for a sibling repository by a nickname. The registry has some stranger's
+  // package under most such names, and handing it back is the wrong answer said confidently.
+  await assert.rejects(
+    getReferences(projectRoot, ['studio'], { storeDir, fetchImpl }),
+    (error: Error) => {
+      assert.match(error.message, /"studio" is not declared in agent-reference\.json/);
+      assert.match(error.message, /Known references: company-api/);
+      assert.match(error.message, /ask for npm:studio/);
+      return true;
+    },
+  );
+  assert.deepEqual(fetched, []);
+});
+
+test('npm:name still resolves the registry latest for a package nothing installs', async () => {
+  const { projectRoot, storeDir, tempDir } = await workspace('adopt-latest');
+  const source = await sourceRepo(tempDir, 'tiny-warning', '1.0.3');
+  const fetchImpl = async () =>
+    Response.json({ 'dist-tags': { latest: '1.0.3' }, versions: { '1.0.3': {} } });
+
+  const [result] = await getReferences(projectRoot, ['npm:tiny-warning'], {
+    metadataMap: metadataFor(source, 'tiny-warning', '1.0.3'),
+    fetchImpl,
+    storeDir,
+  });
+
+  assert.equal(result?.version, '1.0.3');
+  assert.equal(result?.versionSource, 'registry');
+});
+
 test('status reports a pin that no longer matches what the project installs', async () => {
   const { projectRoot, storeDir } = await workspace('drift');
   await fs.writeFile(
