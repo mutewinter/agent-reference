@@ -21,27 +21,27 @@
     "cf-typegen": "wrangler types"
   },
   "dependencies": {
-    "@tailwindcss/vite": "^4.1.18",
-    "@tanstack/react-router": "^1.170.32",
-    "@tanstack/react-start": "^1.168.49",
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0",
-    "tailwindcss": "^4.1.18"
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/react-router": "^1.170.46",
+    "@tanstack/react-start": "^1.169.7",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.26.0",
-    "@tanstack/router-cli": "^1.132.0",
-    "@types/node": "^22.20.1",
-    "@types/react": "^19.2.0",
-    "@types/react-dom": "^19.2.0",
-    "@vitejs/plugin-react": "^6.0.1",
-    "oxlint": "^1.79.0",
-    "oxlint-tailwindcss": "^1.10.0",
-    "oxlint-tsgolint": "^7.0.2001",
-    "shiki": "^4.4.3",
-    "takumi-js": "^2.12.0",
-    "typescript": "^6.0.2",
-    "vite": "^8.0.0",
-    "wrangler": "^4.125.0"
+    "@cloudflare/vite-plugin": "^1.70.2",
+    "@tanstack/router-cli": "^1.168.0",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "oxlint": "^1.95.0",
+    "oxlint-tailwindcss": "^1.17.2",
+    "oxlint-tsgolint": "^7.0.2009",
+    "shiki": "^4.6.0",
+    "takumi-js": "^2.22.1",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.0",
+    "wrangler": "^4.169.0"
   }
 }

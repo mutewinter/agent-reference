@@ -132,6 +132,7 @@ test('an empty report is an initialization hint, and color stays off when disabl
   assert.match(output, /get <spec> materializes readable source on demand/);
   assert.match(output, /lockfile holds 214 dependencies/);
   assert.match(output, /agent-reference\.local\.json \(machine paths, gitignored\)/);
+  // oxlint-disable-next-line no-control-regex -- naming the control bytes is the point
   assert.doesNotMatch(output, /\[/);
 });
 
@@ -142,6 +143,7 @@ test('color paints statuses only when enabled', () => {
     ]),
     { color: true, tilde: false },
   );
+  // oxlint-disable-next-line no-control-regex -- naming the control bytes is the point
   assert.match(colored, /\[32mready\[0m/);
 });
 
