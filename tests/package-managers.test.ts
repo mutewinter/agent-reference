@@ -123,3 +123,82 @@ test('a git reference works in a project whose lockfile cannot be read', async (
   assert.equal(first?.about, 'project');
   assert.equal(first?.severity, 'warning');
 });
+
+// Each format records the whole resolved tree, so a package no manifest declares is still
+// found at the version on disk. Every case below is one only a dependency pulls in.
+test('versions finds a package only other packages install, in every lockfile format', async () => {
+  const cases: Array<{ file: string; text: string }> = [
+    {
+      file: 'pnpm-lock.yaml',
+      text: [
+        "lockfileVersion: '9.0'",
+        'importers:',
+        '  .:',
+        '    dependencies:',
+        '      react:',
+        '        specifier: ^18.2.0',
+        '        version: 18.2.0',
+        'packages:',
+        "  '@scope/nested@2.1.0':",
+        '    resolution: {integrity: sha512-a}',
+        'snapshots:',
+        "  '@scope/nested@2.1.0(react@18.2.0)':",
+        '    dependencies: {}',
+      ].join('\n'),
+    },
+    {
+      file: 'package-lock.json',
+      text: JSON.stringify({
+        lockfileVersion: 3,
+        packages: {
+          '': { dependencies: { react: '^18.2.0' } },
+          'node_modules/react': { version: '18.2.0' },
+          'node_modules/react/node_modules/@scope/nested': { version: '2.1.0' },
+        },
+      }),
+    },
+    {
+      file: 'yarn.lock',
+      text: [
+        'react@^18.2.0:',
+        '  version "18.2.0"',
+        '',
+        '"@scope/nested@^2.0.0":',
+        '  version "2.1.0"',
+      ].join('\n'),
+    },
+    {
+      file: 'bun.lock',
+      text: JSON.stringify({
+        lockfileVersion: 1,
+        packages: {
+          react: ['react@18.2.0', '', {}, 'sha512-react'],
+          'react/@scope/nested': ['@scope/nested@2.1.0', '', {}, 'sha512-a'],
+        },
+      }),
+    },
+  ];
+
+  for (const { file, text } of cases) {
+    const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'agent-reference-nested-test-'));
+    await fs.writeFile(
+      path.join(tempDir, 'package.json'),
+      JSON.stringify({ name: 'p', dependencies: { react: '^18.2.0' } }),
+    );
+    await fs.writeFile(path.join(tempDir, file), text);
+
+    const report = await getVersionsReport(tempDir, '@scope/nested');
+    assert.deepEqual(
+      report.versions.map((entry) => [entry.version, entry.nested]),
+      [['2.1.0', true]],
+      file,
+    );
+    assert.match(formatVersionsReport(report), /2\.1\.0 {2}\(installed by other packages\)/, file);
+    // The dependency scan stays the manifests' view, so status and init do not grow the tree.
+    assert.deepEqual(
+      (await scanProject(tempDir)).map((entry) => entry.name),
+      ['react'],
+      file,
+    );
+  }
+});

@@ -631,6 +631,7 @@ test('a workspace link does not hide the versions other importers install', () =
         dependencyTypes: [],
         workspace: true,
         path: '/repo/shared',
+        nested: false,
       },
       {
         version: '1.2.3',
@@ -638,6 +639,7 @@ test('a workspace link does not hide the versions other importers install', () =
         dependencyTypes: [],
         workspace: false,
         path: null,
+        nested: false,
       },
     ],
   });

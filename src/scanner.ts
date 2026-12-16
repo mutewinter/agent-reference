@@ -1,12 +1,12 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-import { scanBunDependencies } from './bun-lock.ts';
+import { bunLockedVersions, scanBunDependencies } from './bun-lock.ts';
 import { DEFAULT_CONFIG_FILE, findLocalConfigFile } from './config.ts';
 import { pathExists } from './fs-utils.ts';
-import { scanNpmDependencies } from './npm-lock.ts';
-import { scanPnpmDependencies } from './pnpm-lock.ts';
-import { scanYarnDependencies } from './yarn-lock.ts';
+import { npmLockedVersions, scanNpmDependencies } from './npm-lock.ts';
+import { pnpmLockedVersions, scanPnpmDependencies } from './pnpm-lock.ts';
+import { scanYarnDependencies, yarnLockedVersions } from './yarn-lock.ts';
 import type {
   LockfileProjectContext,
   PackageManager,
@@ -116,6 +116,30 @@ export async function scanResolvedProject(
       return scanYarnDependencies(lockfileContext);
     default:
       throw new Error(`${lockfileContext.packageManager} lockfiles are not supported yet.`);
+  }
+}
+
+/**
+ * Every exact version of one package anywhere in the lockfile's resolved tree, including one
+ * that only another package pulls in. The dependency scan reads what the manifests declare,
+ * which answers "what does this project depend on"; this answers "which version of this
+ * package is installed", which a package two levels down has too. It looks up one name at a
+ * time so the whole tree never reaches `status` or `init`.
+ */
+export async function findLockedVersions(context: ProjectContext, name: string): Promise<string[]> {
+  if (context.lockfilePath === null || context.lockfileUnreadable) return [];
+
+  switch (context.packageManager) {
+    case 'pnpm':
+      return pnpmLockedVersions(context.lockfilePath, name);
+    case 'npm':
+      return npmLockedVersions(context.lockfilePath, name);
+    case 'bun':
+      return bunLockedVersions(context.lockfilePath, name);
+    case 'yarn':
+      return yarnLockedVersions(context.lockfilePath, name);
+    default:
+      return [];
   }
 }
 

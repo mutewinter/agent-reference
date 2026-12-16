@@ -28,6 +28,17 @@ export function ambiguousInstalledMessage(name: string, candidates: PackageRefer
 }
 
 /**
+ * The same, for a package no manifest declares and other packages pull in at several
+ * versions. There is no importer to pick one by, so the versions are the whole answer.
+ */
+export function ambiguousNestedMessage(name: string, versions: string[]): string {
+  return (
+    `${name} is not a direct dependency here; other packages install it at ${versions.length} versions: ${versions.join(', ')}. ` +
+    `Ask for the one you want, for example ${getCommand(`${name}@${versions[0] ?? ''}`)}.`
+  );
+}
+
+/**
  * What a patch writes into `description` when it is adding an entry rather than correcting
  * one. Every entry carries a description, so a patch has to supply one; where the reference
  * is already declared the producer passes the description it has, and a shallow merge then

@@ -61,6 +61,43 @@ export async function scanPnpmDependencies(
   return mergeDependencyEntries(entries);
 }
 
+/**
+ * Every exact version of one package anywhere in the resolved tree, from the `packages` and
+ * `snapshots` sections rather than the importers, so a package only another one pulls in is
+ * found too.
+ */
+export async function pnpmLockedVersions(lockfilePath: string, name: string): Promise<string[]> {
+  const lockfile = parsePnpmLockText(await fs.readFile(lockfilePath, 'utf8'));
+  const versions = new Set<string>();
+
+  for (const section of ['packages', 'snapshots']) {
+    const entries = lockfile[section];
+    if (!entries || typeof entries !== 'object') continue;
+    for (const key of Object.keys(entries)) {
+      const parsed = parsePnpmPackageKey(key);
+      if (parsed?.name === name) versions.add(parsed.version);
+    }
+  }
+
+  return [...versions];
+}
+
+/**
+ * A `packages` key across lockfile versions: `name@1.2.3` from v9, `/name@1.2.3` from v6,
+ * `/name/1.2.3` from v5, each possibly followed by a peer suffix, `(peer@1.0.0)` from v6 on
+ * and `_peer@1.0.0` in v5.
+ */
+function parsePnpmPackageKey(key: string): { name: string; version: string } | null {
+  const bare = stripPnpmPeerSuffix(key.replace(/^\//, '')) ?? '';
+  const atForm = parsePackageAtVersion(bare);
+  if (atForm) return atForm;
+
+  const slash = bare.lastIndexOf('/');
+  if (slash <= 0) return null;
+  const version = bare.slice(slash + 1).split('_')[0] ?? '';
+  return isExactRegistryVersion(version) ? { name: bare.slice(0, slash), version } : null;
+}
+
 export function parsePnpmLockText(text: string): PnpmObject {
   const root: PnpmObject = {};
   const stack = [{ indent: -1, value: root }];

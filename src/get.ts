@@ -15,6 +15,7 @@ import { ensureGitReferenceWorktree, resolvePackagePath, resolveStoreDir } from 
 import { writeManifest } from './manifest.ts';
 import {
   ambiguousInstalledMessage,
+  ambiguousNestedMessage,
   DESCRIPTION_PLACEHOLDER,
   getCommand,
   missingDirectoryProblem,
@@ -28,6 +29,7 @@ import {
   workspaceVersionPath,
 } from './pnpm-lock.ts';
 import { loadReferenceContext, type LoadedReferenceContext } from './reference-context.ts';
+import { findLockedVersions } from './scanner.ts';
 import { knownSelectorsMessage } from './sets.ts';
 import { classifySource, derivedName, type ClassifiedSource } from './source.ts';
 import {
@@ -262,6 +264,12 @@ async function getPackage(
     context.installedPackages,
     context.project.importer,
   );
+  // Only looked for when no manifest declares the name and no version was asked for: a
+  // package another one pulls in is installed all the same, at a version the lockfile says.
+  const nested =
+    requestedVersion || match || candidates.length > 0 || workspaceMatch(name, context)
+      ? []
+      : await findLockedVersions(context.project, name);
 
   let dependency: PackageReference;
   let versionSource: PackageVersionSource;
@@ -280,6 +288,18 @@ async function getPackage(
     throw new Error(
       `${name} is a workspace package in this repository, at ${workspaceMatch(name, context)}. Its source is already on disk, so there is nothing to materialize; open that directory directly.`,
     );
+  } else if (nested.length > 1) {
+    throw new Error(ambiguousNestedMessage(name, nested));
+  } else if (nested[0]) {
+    dependency = {
+      name,
+      version: nested[0],
+      specifier: null,
+      packageManager: context.project.packageManager,
+      dependencyTypes: [],
+      importers: [],
+    };
+    versionSource = 'lockfile';
   } else if (
     context.loadedConfig &&
     !context.project.lockfileUnreadable &&

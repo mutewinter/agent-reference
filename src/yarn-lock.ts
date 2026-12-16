@@ -24,6 +24,24 @@ export async function scanYarnDependencies(
   });
 }
 
+/** Every exact version of one package the lockfile resolves, whoever asked for it. */
+export async function yarnLockedVersions(lockfilePath: string, name: string): Promise<string[]> {
+  const versions = new Set<string>();
+  for (const entry of parseYarnLock(await fs.readFile(lockfilePath, 'utf8'))) {
+    if (!entry.version || !isExactRegistryVersion(entry.version)) continue;
+    if (entry.descriptors.some((descriptor) => yarnDescriptorName(descriptor) === name)) {
+      versions.add(entry.version);
+    }
+  }
+  return [...versions];
+}
+
+/** The package name in `name@range` or `@scope/name@npm:range`. */
+function yarnDescriptorName(descriptor: string): string {
+  const atIndex = descriptor.indexOf('@', descriptor.startsWith('@') ? 1 : 0);
+  return atIndex > 0 ? descriptor.slice(0, atIndex) : descriptor;
+}
+
 export function parseYarnLock(text: string): YarnLockEntry[] {
   const entries: YarnLockEntry[] = [];
   let current: YarnLockEntry | null = null;

@@ -268,6 +268,42 @@ test('a path spec nothing declares resolves where it points', async () => {
   );
 });
 
+// A package only another one pulls in is installed all the same. Reading the importers
+// alone called it uninstalled, and a project with a config then refused the bare name.
+test('a package only other packages install resolves to its locked version', async () => {
+  const { projectRoot, storeDir, tempDir } = await scenario('nested');
+  await appendLockedPackages(projectRoot, ['loose-envify@1.4.0']);
+  const source = await createSourceRepo(tempDir, 'loose-envify', '1.4.0');
+
+  const [result] = await getReferences(path.join(projectRoot, 'package.json'), ['loose-envify'], {
+    metadataMap: metadataFor(source, 'loose-envify', '1.4.0'),
+    storeDir,
+  });
+
+  assert.equal(result?.version, '1.4.0');
+  assert.equal(result?.versionSource, 'lockfile');
+});
+
+test('a nested package locked at several versions names them instead of picking', async () => {
+  const { projectRoot, storeDir } = await scenario('nested-ambiguous');
+  await appendLockedPackages(projectRoot, [
+    'js-tokens@4.0.0',
+    "'js-tokens@9.0.1(typescript@5.9.2)'",
+  ]);
+
+  await assert.rejects(
+    getReferences(path.join(projectRoot, 'package.json'), ['js-tokens'], { storeDir }),
+    /other packages install it at 2 versions: 4\.0\.0, 9\.0\.1/,
+  );
+});
+
+async function appendLockedPackages(projectRoot: string, keys: string[]): Promise<void> {
+  const lockfile = path.join(projectRoot, 'pnpm-lock.yaml');
+  const text = await fs.readFile(lockfile, 'utf8');
+  const entries = keys.map((key) => `  ${key}:\n    resolution: {integrity: sha512-x}\n`).join('');
+  await fs.writeFile(lockfile, `${text.trimEnd()}\n${entries}`);
+}
+
 async function scenario(
   label: string,
 ): Promise<{ projectRoot: string; storeDir: string; tempDir: string }> {

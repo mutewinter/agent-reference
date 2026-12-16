@@ -7,7 +7,7 @@ import {
   workspaceVersionDirectory,
   workspaceVersionPath,
 } from './pnpm-lock.ts';
-import { resolveProjectInput, scanResolvedProject } from './scanner.ts';
+import { findLockedVersions, resolveProjectInput, scanResolvedProject } from './scanner.ts';
 import type { PackageReference, ProjectContext } from './types.ts';
 
 export interface InstalledVersion {
@@ -18,6 +18,8 @@ export interface InstalledVersion {
   workspace: boolean;
   /** Absolute directory a workspace package lives in, when the link names one. */
   path: string | null;
+  /** True when no manifest declares it and another package installs it. */
+  nested: boolean;
 }
 
 export interface VersionsReport {
@@ -50,6 +52,22 @@ export async function getVersionsReport(
   // it. The question is about the project, and the lockfile answers it on its own.
   const project = await resolveProjectInput(projectPath, options.cwd ?? process.cwd());
   const installed = await scanResolvedProject(project, { ...options, allImporters: true });
+  const declared = describeVersions(
+    installed.filter((entry) => entry.name === name),
+    project,
+  );
+  // The same fallback `get` makes, so the two agree on what a bare name resolves to.
+  const versions =
+    declared.length > 0
+      ? declared
+      : (await findLockedVersions(project, name)).map((version) => ({
+          version,
+          importers: [],
+          dependencyTypes: [],
+          workspace: false,
+          path: null,
+          nested: true,
+        }));
 
   return {
     name,
@@ -58,10 +76,7 @@ export async function getVersionsReport(
     lockfileUnreadable: project.lockfileUnreadable,
     packageManager: project.packageManager,
     importer: project.importer,
-    versions: describeVersions(
-      installed.filter((entry) => entry.name === name),
-      project,
-    ),
+    versions,
   };
 }
 
@@ -88,6 +103,7 @@ function describeVersions(
         dependencyTypes: entry.dependencyTypes,
         workspace: false,
         path: null,
+        nested: false,
       });
       continue;
     }
@@ -109,6 +125,7 @@ function describeVersions(
         dependencyTypes: [...entry.dependencyTypes],
         workspace: true,
         path: directory,
+        nested: false,
       };
       byDirectory.set(key, created);
       versions.push(created);
@@ -174,7 +191,7 @@ export function formatVersionsReport(report: VersionsReport): string {
   lines.push(
     ...registry.map(
       (entry) =>
-        `  ${entry.version.padEnd(width)}  ${entry.importers.map(importerLabel).join(', ')}`,
+        `  ${entry.version.padEnd(width)}  ${entry.nested ? '(installed by other packages)' : entry.importers.map(importerLabel).join(', ')}`,
     ),
   );
 

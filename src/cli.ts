@@ -379,8 +379,10 @@ tail or sed takes the wrong text. Problems still print, on stderr.`,
   versions: `agent-reference versions <name> [--json]
 
 Report every version of a package this project installs, which workspace package
-installs it, and the lockfile the numbers came out of. Reads only and never
-fetches; an unknown ecosystem or an absent package is reported as a normal result.`,
+installs it, and the lockfile the numbers came out of. A package no manifest
+declares is looked up through the whole lockfile, so one that only other packages
+install is found too. Reads only and never fetches; an unknown ecosystem or an
+absent package is reported as a normal result.`,
   status: `agent-reference status [name...] [--json]
 
 Report every configured reference: where it comes from, its state, and its
