@@ -4,9 +4,9 @@ A CLI that materializes readable upstream source for coding agents: dependencies
 
 `docs/README.md` maps the knowledge base. `docs/decisions/` records why the design is what it is; read the relevant one before treating a design as a bug, particularly before adding CLI commands that edit config (deliberately absent) or making anything eager (nothing is fetched until asked for).
 
-## Never commit machine-specific content
+## Keep examples generic
 
-No machine paths (`/Users/...`, `~/...`, `C:\...`), no names of local checkouts or sibling repositories, in code, tests, fixtures, docs, commit messages, or PR text. It is not reproducible anywhere else, and this repo ships publicly. Fixtures use invented names (`acme/chess-engine`, `~/code/company-ui`). The tool's `validate` enforces this rule for its users; the repo holds itself to it everywhere.
+Tests, fixtures, and docs use invented names and paths (`acme/chess-engine`, `~/code/company-ui`) rather than ones from this machine; a real one adds nothing and resolves nowhere else.
 
 ## Gotchas
 

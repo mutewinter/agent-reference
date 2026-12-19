@@ -1,6 +1,6 @@
 # Knowledge base
 
-Versioned documentation is the system of record for this project's architecture and decisions; prefer it over chat history. Keep documents evergreen and safe to share: no secrets, no machine paths, no names of local checkouts or sibling repositories, nothing tied to one person, machine, or moment. Content that only makes sense on one system does not belong in a repository at all.
+Versioned documentation is the system of record for this project's architecture and decisions; prefer it over chat history. Keep documents evergreen and safe to share: no secrets, no machine paths, nothing tied to one person, machine, or moment. Content that only makes sense on one system does not belong in a repository at all.
 
 | Section | What belongs there | Shape |
 | --- | --- | --- |
