@@ -9,6 +9,7 @@ import {
   type Example as ExampleData,
   examples,
   howItWorks,
+  inUse,
   setup,
   setupPrompt,
   auditCommand,
@@ -236,6 +237,41 @@ function Store() {
 }
 
 /**
+ * The tool on a project the reader can go and get. The two halves share one
+ * frame and the first screen's column split, so the product and the file it is
+ * built with read as one thing.
+ */
+function InUse() {
+  return (
+    <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <div className="flex flex-col justify-center border border-b-0 border-line px-4 py-6 lg:border-r-0 lg:border-b lg:p-8">
+        <img src="/instrument-icon.png" alt="" width="56" height="56" />
+        <h3 className="mt-5 text-lg font-medium text-fg">{inUse.title}</h3>
+        <p className="mt-1 text-balance text-fg">{inUse.tagline}</p>
+        <p className="mt-2 text-sm text-pretty text-muted">{inUse.note}</p>
+        <a
+          href={inUse.url}
+          className="mt-6 flex min-h-11 items-center justify-center rounded-sm bg-accent px-5 py-3 text-sm font-medium text-bg transition-colors hover:bg-accent/90 sm:self-start"
+        >
+          {inUse.action}
+        </a>
+      </div>
+      <Panel label={inUse.file.label}>
+        <div className="clamped clamped-excerpt">
+          <Highlighted name="instrument" />
+        </div>
+        <a
+          href={inUse.file.url}
+          className="mt-3 inline-block font-mono text-sm text-muted underline decoration-line underline-offset-4 hover:text-fg"
+        >
+          {inUse.file.more}
+        </a>
+      </Panel>
+    </div>
+  );
+}
+
+/**
  * The chain the prompt above sets off, one step a row: where the skill lands,
  * what it says, and the agent acting on it. The step's words sit left of the
  * thing they describe, and the numeral carries the sequence so the titles do
@@ -351,7 +387,8 @@ function Commands() {
  * and why would I want it, how do I get it, what does that leave on my
  * machine, how does it work underneath, what does it look like in use, and
  * the commands last, for the reader who wants them. The README and /index.md
- * follow the same order out of the same data.
+ * follow the same order out of the same data, without `InUse`, which is for
+ * people and stays on the page.
  */
 function Home() {
   return (
@@ -389,6 +426,10 @@ function Home() {
           </div>
         </div>
       </section>
+
+      <Section label={inUse.heading}>
+        <InUse />
+      </Section>
 
       <Section label={setup.heading}>
         <Setup />

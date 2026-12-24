@@ -105,11 +105,6 @@ button:focus-visible {
   caret-color: var(--color-accent);
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
 .rule {
   display: flex;
   align-items: center;
@@ -240,6 +235,12 @@ mark[data-ink="3"] {
   bottom: 0;
   height: 5rem;
   background: linear-gradient(to top, var(--color-panel), transparent);
+}
+
+/* An excerpt sits beside a few lines of prose rather than alone in its row, so
+   it is cut to about their height. */
+.clamped-excerpt {
+  max-height: 19rem;
 }
 
 .clamped-term::after {

@@ -141,6 +141,26 @@ export const samples = {
   }
 }`,
   },
+
+  // Two entries quoted from the file `inUse` links to, with a comment standing
+  // for the ones around them. Re-check them against it when either changes.
+  instrument: {
+    lang: 'jsonc',
+    code: `{
+  "references": {
+    // …
+    "just-bash": {
+      "source": "github:vercel-labs/just-bash",
+      "description": "Upstream of the workspace sandbox; read before steering the agent around sandbox behavior"
+    },
+    "agent-browser": {
+      "source": "github:vercel-labs/agent-browser",
+      "description": "Browser-automation CLI for agents, a native Rust binary. Upstream of the agent's browser tool."
+    },
+    // …
+  }
+}`,
+  },
 };
 
 /**
@@ -395,6 +415,35 @@ export const setup: { heading: string; lead: string; steps: SetupStep[] } = {
       session: 'virtual',
     },
   ],
+};
+
+/**
+ * The tool on a real project, and the one section that is only on the page. It
+ * points a person at another product, which is an ad in the context of an agent
+ * that asked what this tool does, so page-markdown.ts leaves it out and
+ * tests/agent-files.test.ts checks that it stays out. The same goes for
+ * `credit`, which closes the footer.
+ */
+export const inUse = {
+  heading: 'In use',
+  title: 'Instrument is built with it',
+  tagline: 'The best AI workspace for everyday work.',
+  note: "It's open source, and the coding agents that work on it use this file.",
+  action: 'Get Instrument',
+  url: 'https://instrument.work/?utm_source=agent-reference&utm_content=in-use',
+  file: {
+    label: 'instrument/agent-reference.json',
+    more: 'See the whole file on GitHub',
+    url: 'https://github.com/instrument-org/instrument/blob/main/agent-reference.json',
+  },
+};
+
+/** What the footer says after "Made by a human", on the page alone. */
+export const credit = {
+  lead: 'That human also makes',
+  name: 'Instrument',
+  rest: ', the best AI workspace for everyday work.',
+  url: 'https://instrument.work/?utm_source=agent-reference&utm_content=footer',
 };
 
 /**

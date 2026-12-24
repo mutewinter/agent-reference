@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { LINK_HEADER, NOT_FOUND_MARKDOWN } from '../site/agent-responses.ts';
-import { copy, howItWorks, setup } from '../site/code-samples.ts';
+import { copy, howItWorks, inUse, setup } from '../site/code-samples.ts';
 import { LINKS, SITE, renderLlmsTxt } from '../site/page-markdown.ts';
 import { renderAgentFiles } from '../scripts/sync-agent-files.ts';
 
@@ -64,6 +64,13 @@ test('index.md carries the page sections, in the page order', () => {
     'More',
   ]);
   assert.match(served('index.md'), /^# agent-reference\n/, 'and one H1 with the name');
+});
+
+test('the call-outs to Instrument are for people, and stay out of what an agent is served', () => {
+  for (const [path, contents] of Object.entries(rendered)) {
+    assert.doesNotMatch(contents, /instrument\.work/, `${path} links to Instrument`);
+    assert.ok(!contents.includes(inUse.title), `${path} carries the page-only section`);
+  }
 });
 
 test('neither markdown surface offers a reader the document it is already holding', () => {

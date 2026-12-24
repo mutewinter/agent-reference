@@ -12,6 +12,8 @@
 A CLI your agent uses to read the source of your dependencies at the version you have installed, plus any repo or folder you point it at.
 <!-- /generated -->
 
+Made by [Jeremy Mack](https://mutewinter.com), who also makes [Instrument](https://instrument.work/?utm_source=agent-reference&utm_content=readme), an AI workspace for your computer.
+
 <!-- generated:hero -->
 ### Your agent, without the source
 

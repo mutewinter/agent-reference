@@ -1,6 +1,6 @@
 import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router';
 
-import { copy } from '../../code-samples.ts';
+import { copy, credit } from '../../code-samples.ts';
 import appCss from '../styles.css?url';
 
 const { title: TITLE, tagline: TAGLINE, description: DESCRIPTION } = copy;
@@ -144,7 +144,8 @@ function Header() {
  * The header's two links for a reader who got to the bottom rather than back to
  * the top, and the talk this was launched in, which only the page carries: the
  * deck renders client-side, so it has nothing to hand a reader that does not run
- * scripts. The credit links to the human behind the project.
+ * scripts. The credit links to the human behind the project, and to the other
+ * thing that human makes.
  */
 function Footer() {
   return (
@@ -157,7 +158,21 @@ function Footer() {
         >
           a human
         </a>{' '}
-        with agents for agents
+        with agents for agents. {credit.lead}{' '}
+        <a
+          href={credit.url}
+          className="whitespace-nowrap text-fg underline decoration-dim underline-offset-4 hover:text-accent"
+        >
+          <img
+            src="/instrument-icon.png"
+            alt=""
+            width="18"
+            height="18"
+            className="mr-1.5 inline-block align-text-bottom"
+          />
+          {credit.name}
+        </a>
+        {credit.rest}
       </span>
       <nav className="flex items-center gap-5">
         <a href={REPOSITORY} className="hover:text-accent">
