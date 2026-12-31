@@ -12,8 +12,8 @@ on:
   workflow_dispatch:
 
 # A branch pushed again while its last run is still going does not need both runs. Guarded on
-# pull requests only: every push to main is a deploy through Workers Builds, and canceling one
-# of those would leave a commit that shipped without its checks ever finishing.
+# pull requests only: every push to main also deploys the site (deploy-site.yml), and canceling
+# a run there would leave a commit that shipped without its checks ever finishing.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -84,10 +84,9 @@ jobs:
       - run: pnpm exec turbo run format lint check-types site:lint site:check-types --continue=dependencies-successful
 
   site:
-    # Cloudflare Workers Builds deploys this on every push to main, so a build
-    # that only fails there fails after the fact. Running it on pull requests is
-    # the point at which it can still stop something. Deployment itself stays
-    # with Workers Builds; there is no wrangler token in this repository.
+    # deploy-site.yml deploys this on every push to main, so a build that only
+    # fails there fails after the fact. Running it on pull requests is the point
+    # at which it can still stop something. This job has no Cloudflare token.
     name: build the site
     runs-on: ubuntu-latest
     steps:

@@ -12,7 +12,7 @@ Tests, fixtures, and docs use invented names and paths (`acme/chess-engine`, `~/
 
 - Source imports carry `.ts` extensions and run under `--experimental-strip-types`, so tests need no build step. Do not "fix" them to `.js`.
 - `tsconfig.json` is the build and emits `dist/` from `src/` alone. `tsconfig.check.json` is what checks everything else, so `pnpm run check-types` rather than `pnpm run build` is what tells you the tests and scripts typecheck.
-- The one remaining JavaScript file outside `evals/` is `site/cli-deps.mjs`, and it stays JavaScript because it is the only one that runs on the deploy path, under Cloudflare's Node rather than the pinned one.
+- The one remaining JavaScript file outside `evals/` is `site/cli-deps.mjs`, and it stays JavaScript because it runs on the deploy path before the root's dependencies are installed.
 - Tests stay offline and out of the real store: fixture lockfiles, git repositories created in a temp dir, and an explicit `storeDir`. A test that reaches npm or GitHub, or writes to the default `~/.agent-reference`, is a bug.
 - Output is read by agents as much as humans. `--json` is the machine contract; the human formatter lives in `src/status-format.ts` and colors only on a TTY.
 
@@ -30,7 +30,7 @@ A task that reads another project's files says so in its `inputs`, which is how 
 
 ## The Node version
 
-[.node-version](.node-version) is the one place it is written down. Cloudflare Workers Builds reads it when it builds the site, CI's single-version jobs read it through `node-version-file`, and the test matrix stays explicit because testing more than one runtime is its whole job. The value is deliberately the version Workers Builds defaults to, so the pin describes what already happens rather than changing it.
+[.node-version](.node-version) is the one place it is written down. The site's deploy and CI's single-version jobs read it through `node-version-file`, and the test matrix stays explicit because testing more than one runtime is its whole job.
 
 It is not the tool's floor. The published package ships compiled JavaScript and `engines` says Node 22. This is the version that develops, tests, and deploys, and it has to be recent enough to run `.ts` files directly: type stripping is on by default from 22.18.
 

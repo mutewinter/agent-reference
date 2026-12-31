@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // Workers Builds matches a Worker by this name, so it has to stay in step
-  // with the name in the Cloudflare dashboard or every build fails.
+  // The deploy token can edit only the Worker with this name, so a new name
+  // needs a new token or every deploy fails.
   "name": "agent-reference-site",
   "compatibility_date": "2026-08-24",
   "compatibility_flags": ["nodejs_compat"],

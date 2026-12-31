@@ -29,9 +29,9 @@ This directory is its own project with its own lockfile, not a workspace package
 
 ## Deployment
 
-Pushing to `main` builds and deploys through Workers Builds. Other branches build too and get a preview URL rather than production, which works here only because this Worker has no Durable Objects; Cloudflare does not generate preview URLs for Workers that do.
+Pushing to `main` builds and deploys through [deploy-site.yml](../.github/workflows/deploy-site.yml). The build runs without a Cloudflare token, and a second job deploys what it made with one that can edit only this Worker and the routes on `agent-reference.dev`. The token is in the `site` environment on GitHub, which only `main` can read. Other branches build in CI and are not deployed.
 
-The Worker is `agent-reference-site` and serves `agent-reference.dev` as a custom domain, declared in [wrangler.jsonc](./wrangler.jsonc). The name there and the name in the Cloudflare dashboard have to match or every build fails.
+The Worker is `agent-reference-site` and serves `agent-reference.dev` as a custom domain, declared in [wrangler.jsonc](./wrangler.jsonc). The token names the Worker, so renaming it takes a new token.
 
 The build renders the CLI reference by running the CLI out of the repository root, and that CLI imports its own dependencies. A build installs this directory's lockfile and nothing else, which leaves the root without `node_modules` and the first command failing to resolve `semver`, so `pnpm build` runs [cli-deps.mjs](./cli-deps.mjs) first: it installs the root's runtime dependencies when they are not already resolvable, and on a machine that has installed the root it does nothing.
 
