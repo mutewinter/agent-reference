@@ -16,16 +16,14 @@ In a project with a config, a bare name that is neither declared nor installed i
 
 ## Holding the path in a variable
 
-`get --path` prints the resolved paths alone, one per line, and nothing else. Use it whenever the path is going into a shell variable or a loop:
+`get` prints the resolved path on stdout, one per line, and nothing else there, so a shell variable or a loop can take it as it is:
 
 ```sh
-EL=$(agent-reference get electron --path)
+EL=$(agent-reference get electron)
 rg -n "createThumbnailFromPath" "$EL/docs/api/native-image.md"
 ```
 
-Do not cut the path out of the default line. That line names the spec before the path and the confidence after it, so `sed 's/.*-> //'` leaves the trailing parenthetical inside the variable and the next command opens a directory whose name carries `(unverified, tag ...)`. `tail -1` is worse: a problem prints under the path, so on the result that most needs reading it returns the `fix:` sentence instead of a path.
-
-Problems still print under `--path`, on stderr, so a `$(...)` capture takes the path and leaves the warning in front of you. Redirecting stderr to `/dev/null` throws away the only thing that says a checkout is not the version you asked for.
+The name each path answers to, how sure its version is, and any problem print on stderr, where a `$(...)` capture leaves them in front of you. Redirecting stderr to `/dev/null` throws away the only thing that says a checkout is not the version you asked for. `--path` leaves out the names and keeps the problems.
 
 ## The config is one map
 

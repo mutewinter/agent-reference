@@ -208,6 +208,8 @@ export function renderCliReference() {
       const printed = execFileSync(process.execPath, ['--experimental-strip-types', cli, ...argv], {
         cwd: project,
         encoding: 'utf8',
+        // What a command prints to read; `get` also names each path on stderr.
+        stdio: ['ignore', 'pipe', 'pipe'],
         env: {
           ...anonymous(),
           AGENT_REFERENCE_STORE_DIR: store,

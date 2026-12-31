@@ -7,7 +7,7 @@ import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 
-import { formatGetResults } from '../src/cli-format.ts';
+import { formatGetLabel } from '../src/cli-format.ts';
 import { getReferences } from '../src/get.ts';
 import { stateFilePath } from '../src/manifest.ts';
 import { getStatusReport } from '../src/status.ts';
@@ -171,6 +171,49 @@ test('one name means one thing, so nothing has to be qualified', async () => {
   assert.equal(result?.kind, 'path');
 });
 
+test('get prints paths on stdout and what each one is on stderr', async () => {
+  const { projectRoot, storeDir } = await scenario('streams');
+  await fs.mkdir(path.join(projectRoot, 'notes'), { recursive: true });
+  await fs.writeFile(path.join(projectRoot, 'brief.md'), '# Brief\n');
+  await fs.writeFile(
+    path.join(projectRoot, 'agent-reference.json'),
+    JSON.stringify({
+      references: {
+        notes: { source: './notes', description: 'Project notes' },
+        brief: { source: './brief.md', description: 'What this is for' },
+      },
+    }),
+  );
+  const root = await fs.realpath(projectRoot);
+  const run = (...flags: string[]) =>
+    execFileAsync(
+      process.execPath,
+      [
+        '--experimental-strip-types',
+        '--no-warnings',
+        path.join(repoRoot, 'src/cli.ts'),
+        'get',
+        'notes',
+        'brief',
+        ...flags,
+      ],
+      {
+        cwd: projectRoot,
+        // A home the project is inside, since a path there is one a terminal shortens to `~`.
+        env: {
+          ...process.env,
+          AGENT_REFERENCE_STORE_DIR: storeDir,
+          HOME: path.dirname(root),
+          USERPROFILE: path.dirname(root),
+        },
+      },
+    );
+  const paths = `${path.join(root, 'notes')}\n${path.join(root, 'brief.md')}\n`;
+
+  assert.deepEqual(await run(), { stdout: paths, stderr: 'notes\nbrief\n' });
+  assert.deepEqual(await run('--path'), { stdout: paths, stderr: '' });
+});
+
 test('a set is a name that resolves to every reference in it', async () => {
   const { projectRoot, storeDir, tempDir } = await scenario('set-expansion');
   const first = await createSourceRepo(tempDir, 'first-tool', '0.0.1');
@@ -206,7 +249,7 @@ test('a set is a name that resolves to every reference in it', async () => {
   // Every member is named by the handle it answers to, not by the repository it
   // came from: a set expands to several results and the caller has to be able to
   // tell which path is which.
-  assert.match(formatGetResults(results, { tilde: false }), /^first -> .*\nsecond -> /mu);
+  assert.match(results.map(formatGetLabel).join('\n'), /^first \(.*\)\nsecond \(.*\)$/u);
 
   // A set and a plain reference sit in one namespace, so one call takes both.
   const mixed = await getReferences(

@@ -18,7 +18,7 @@ export interface CliOptions {
   /** Reference names, or one project directory / package.json path. */
   positionals: string[];
   json: boolean;
-  /** `get --path`: the path alone, for a caller holding it in a shell variable. */
+  /** `get --path`: the paths and any problem, without the line that names each one. */
   path: boolean;
   /** `activity --log`: the runs themselves rather than the summary over them. */
   log: boolean;

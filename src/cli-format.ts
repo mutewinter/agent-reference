@@ -17,42 +17,28 @@ export interface CliFormatOptions {
   tilde: boolean;
 }
 
-export function formatGetResults(results: GetReferenceResult[], options: CliFormatOptions): string {
-  const show = (value: string | null): string => displayPath(value, options);
-  const lines: string[] = [];
-
-  for (const result of results) {
-    if (result.kind === 'package') {
-      lines.push(
-        `${formatCoordinate(result.name, result.version)} -> ${show(result.path)} (${result.confidence}, ${result.refSource} ${sanitizeRelayedLine(result.checkoutRef ?? '')})`,
-      );
-    } else if (result.kind === 'git') {
-      // The name, not the spec that was configured for it. A name is the whole
-      // interface now, and asking for a set by name has to say which member each
-      // path is; echoing `github:owner/repo` back answers a question nobody
-      // asked. The spec is still in `--json`, and `status` prints it too.
-      lines.push(
-        `${result.name} -> ${show(result.path)} (${sanitizeRelayedLine(result.checkoutRef ?? '')} @ ${result.checkoutSha?.slice(0, 12)})`,
-      );
-    } else {
-      lines.push(`${result.name} -> ${show(result.path)}`);
-    }
-
-    // The fix travels with the result that needs it, rather than waiting for `status`.
-    if (result.problem) lines.push(formatProblem(result.problem));
+/**
+ * What a resolved path is, for the line above it on stderr: the name it answers to, and how
+ * sure the version is. The path itself goes to stdout alone, so `$(agent-reference get pi)`
+ * holds a path and a reader of both streams still sees which one it is.
+ */
+export function formatGetLabel(result: GetReferenceResult): string {
+  if (result.kind === 'package') {
+    return `${formatCoordinate(result.name, result.version)} (${result.confidence}, ${result.refSource} ${sanitizeRelayedLine(result.checkoutRef ?? '')})`;
   }
-
-  return `${lines.join('\n')}\n`;
+  // The name, not the spec that was configured for it. A name is the whole interface now,
+  // and asking for a set by name has to say which member each path is; echoing
+  // `github:owner/repo` back answers a question nobody asked. The spec is still in `--json`,
+  // and `status` prints it too.
+  if (result.kind === 'git') {
+    return `${result.name} (${sanitizeRelayedLine(result.checkoutRef ?? '')} @ ${result.checkoutSha?.slice(0, 12)})`;
+  }
+  return result.name;
 }
 
 /**
  * The paths alone, one per line, and never shortened to `~`: this output exists to be held
  * in a shell variable and handed to a file API, which does not expand it.
- *
- * The human line puts a coordinate before the path and a confidence after it, so a caller
- * that wants only the middle has to cut the line up, and every cut invented for it so far
- * has been wrong: `tail -1` takes the problem line whenever there is one, and dropping
- * everything through `-> ` keeps the trailing parenthetical inside the path.
  */
 export function formatGetPaths(results: GetReferenceResult[]): string {
   if (results.length === 0) return '';
@@ -61,8 +47,7 @@ export function formatGetPaths(results: GetReferenceResult[]): string {
 
 /**
  * The problems from a `--path` run, for stderr. A result can succeed and still not be what
- * was asked for, and under `--path` the line that would have said so is the path itself, so
- * the warning goes to the stream the caller is not capturing.
+ * was asked for, so the warning goes to the stream the caller is not capturing.
  */
 export function formatGetProblems(results: GetReferenceResult[]): string {
   const problems = results.flatMap((result) => (result.problem ? [result.problem] : []));

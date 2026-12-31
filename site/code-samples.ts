@@ -296,7 +296,7 @@ export const terminals = {
   ⎿ ! <!doctype html><html lang="en" class="dark"><head><meta charset="utf-8"><title>FileSystem | Effect</title></head><body><nav class="sidebar"><a href="/docs/getting-started">Getting Started</a></nav><div class="prose"><h1>FileSystem</h1><p>The…`,
 
   after: `* Bash(agent-reference get effect)
-  ⎿ effect@4.0.0-rc.111 -> ~/.agent-reference/src/effect@4.0.0-rc.111
+  ⎿ ~/.agent-reference/src/effect@4.0.0-rc.111
 * Read(…/effect@4.0.0-rc.111/packages/effect/src/FileSystem.ts)
   ⎿ + /**
     +  * Read the contents of a file.
@@ -306,7 +306,7 @@ export const terminals = {
     + ) => Effect.Effect<Uint8Array, PlatformError>
     … +1051 lines
 * Bash(agent-reference get effect-docs)
-  ⎿ effect-docs -> ~/.agent-reference/src/effect-website/docs/v4
+  ⎿ ~/.agent-reference/src/effect-website/docs/v4
 * Read(…/docs/v4/platform/file-system.mdx)
   ⎿ + **Example** (Reading a File as a String)
     + \`\`\`ts twoslash
@@ -332,7 +332,7 @@ export const terminals = {
   virtual: `> add a virtualized list here
 * Skill(agent-reference)
 * Bash(agent-reference get @tanstack/react-virtual)
-  ⎿ @tanstack/react-virtual@3.14.11 -> ~/.agent-reference/src/react-virtual@3.14.11
+  ⎿ ~/.agent-reference/src/react-virtual@3.14.11
 * Read(…/react-virtual@3.14.11/packages/react-virtual/src/index.tsx)
   ⎿ export function useVirtualizer<
 * Update(src/List.tsx)
@@ -340,40 +340,40 @@ export const terminals = {
 
   session: `> Implement an edit tool like [[pi]]'s, using [[Effect]] v4
 * Bash(agent-reference get [[effect]])
-  ⎿ effect -> ~/.agent-reference/src/effect@4.0.0-rc.111
+  ⎿ ~/.agent-reference/src/effect@4.0.0-rc.111
 * Bash(agent-reference get [[effect-docs]])
-  ⎿ effect-docs -> ~/.agent-reference/src/effect-website/docs/v4
+  ⎿ ~/.agent-reference/src/effect-website/docs/v4
 * Read(…/docs/v4/platform/file-system.mdx)
 * Update(agent-reference.json)
   ⎿ + "[[pi]]": { "source": "github:earendil-works/pi", … }
 * Bash(agent-reference get [[pi]])
-  ⎿ pi -> ~/.agent-reference/src/pi
+  ⎿ ~/.agent-reference/src/pi
 * Read(…/pi/packages/coding-agent/src/core/tools/edit.ts)`,
 
   remotion: `> can [[remotion]] render a video right in the browser? if so wire it up
 * Bash(agent-reference get [[remotion]])
-  ⎿ remotion -> ~/.agent-reference/src/remotion
+  ⎿ ~/.agent-reference/src/remotion
 * Read(…/remotion/packages/webcodecs/README.md)
 * Update(src/Export.tsx)
 > copy [[codex]]'s shell approval flow into ours
 * Bash(agent-reference get [[codex]])
-  ⎿ codex -> ~/.agent-reference/src/codex
+  ⎿ ~/.agent-reference/src/codex
 * Read(…/codex/codex-rs/core/src/exec_policy.rs)
 * Update(src/approval.ts)`,
 
   ai: `> upgrade the chat route to ai v7
 * Bash(agent-reference get ai)
-  ⎿ [[ai@6.0.43]] -> ~/.agent-reference/src/ai@6.0.43/packages/ai
+  ⎿ ~/.agent-reference/src/[[ai@6.0.43]]/packages/ai
 * Bash(agent-reference get ai@7.0.78)
-  ⎿ [[ai@7.0.78]] -> ~/.agent-reference/src/ai@7.0.78/packages/ai
+  ⎿ ~/.agent-reference/src/[[ai@7.0.78]]/packages/ai
 * Read(…/ai@7.0.78/packages/ai/CHANGELOG.md)
 * Update(src/routes/chat.ts)`,
 
   set: `> Implement context compaction based on how other [[harnesses]] do it
 * Bash(agent-reference get [[harnesses]])
-  ⎿ [[pi]] -> ~/.agent-reference/src/pi
-    [[codex]] -> ~/.agent-reference/src/codex
-    [[opencode]] -> ~/.agent-reference/src/opencode
+  ⎿ ~/.agent-reference/src/[[pi]]
+    ~/.agent-reference/src/[[codex]]
+    ~/.agent-reference/src/[[opencode]]
 * Read(…/coding-agent/src/core/compaction/compaction.ts)`,
 };
 

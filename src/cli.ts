@@ -19,13 +19,14 @@ import { getTranscriptReads } from './transcript-reads.ts';
 import { parseArgv, type CliOptions } from './args.ts';
 import {
   formatCloneResult,
+  formatGetLabel,
   formatGetPaths,
   formatGetProblems,
-  formatGetResults,
   formatStoreReport,
   formatValidationReport,
 } from './cli-format.ts';
 import { cloneReferences } from './core.ts';
+import { displayPath } from './fs-utils.ts';
 import { defaultStoreDir } from './git.ts';
 import { getReferences } from './get.ts';
 import { briefSteps, formatInitBrief } from './init-format.ts';
@@ -185,8 +186,17 @@ async function run(options: CliOptions, performed: RunRecord): Promise<void> {
       if (options.path) {
         process.stdout.write(formatGetPaths(results));
         process.stderr.write(formatGetProblems(results));
+      } else if (options.json) {
+        process.stdout.write(`${JSON.stringify(results, null, 2)}\n`);
       } else {
-        write(options, results, (result) => formatGetResults(result, format));
+        // One result at a time, so each label lands above its path where both streams go to
+        // the same place. The fix travels with the result that needs it, rather than waiting
+        // for `status`.
+        for (const result of results) {
+          process.stderr.write(`${formatGetLabel(result)}\n`);
+          process.stdout.write(`${displayPath(result.path, format)}\n`);
+          if (result.problem) process.stderr.write(`${formatProblem(result.problem)}\n`);
+        }
       }
       // stderr whatever the format, so `--json` and `--path` keep stdout to their contract.
       if (notices.length > 0) process.stderr.write(`${notices.map(formatProblem).join('\n')}\n`);
@@ -372,10 +382,9 @@ the config writes one:
 
 Works with no config and no project at all.
 
---path prints the paths alone, one per line, for a caller holding one in a shell
-variable: PI=$(agent-reference get pi --path). The default line names the spec
-before the path and the confidence after it, so cutting a path out of it with
-tail or sed takes the wrong text. Problems still print, on stderr.`,
+The path is all that goes to stdout, one per line, so a shell variable can hold
+it: PI=$(agent-reference get pi). The name, how sure the version is and any
+problem print on stderr. --path leaves out all but the problems.`,
   versions: `agent-reference versions <name> [--json]
 
 Report every version of a package this project installs, which workspace package
@@ -501,8 +510,8 @@ Commands:
 
 Options:
   --json          Print machine-readable JSON.
-  --path          For get: the resolved paths alone, one per line, for a shell
-                  variable. Problems still print, on stderr.
+  --path          For get: the paths and any problem, without the line that names
+                  each one.
   --log           For activity: the runs themselves, not the summary.
   --prune         For store: delete stale checkouts.
   --days <n>      For store --prune: age threshold in days. Default 30. For

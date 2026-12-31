@@ -21,7 +21,7 @@ A CLI your agent uses to read the source of your dependencies at the version you
 
 ````text
 * Bash(agent-reference get effect)
-  ⎿ effect@4.0.0-rc.111 -> ~/.agent-reference/src/effect@4.0.0-rc.111
+  ⎿ ~/.agent-reference/src/effect@4.0.0-rc.111
 * Read(…/effect@4.0.0-rc.111/packages/effect/src/FileSystem.ts)
   ⎿ /**
      * Read the contents of a file.
@@ -31,7 +31,7 @@ A CLI your agent uses to read the source of your dependencies at the version you
     ) => Effect.Effect<Uint8Array, PlatformError>
     … +1051 lines
 * Bash(agent-reference get effect-docs)
-  ⎿ effect-docs -> ~/.agent-reference/src/effect-website/docs/v4
+  ⎿ ~/.agent-reference/src/effect-website/docs/v4
 * Read(…/docs/v4/platform/file-system.mdx)
   ⎿ **Example** (Reading a File as a String)
     ```ts twoslash
@@ -116,7 +116,7 @@ agent-reference get harnesses               # a set: one name, every path in it
 
 A set is a reference that resolves to more than one path, and its name works everywhere a single name does.
 
-Add `--path` whenever the path is going into a shell variable: `EL=$(agent-reference get electron --path)`. The default line puts the spec before the path and the confidence after it, so cutting it up with `tail` or `sed` captures text that is not a path.
+The path is all it prints on stdout, so a shell variable can take it as it is: `EL=$(agent-reference get electron)`. What the path is, and any problem with it, print on stderr.
 
 ## Ask for the name before you read a published build
 
@@ -169,7 +169,7 @@ The first screen's task again, this time with the source on disk.
 > add a virtualized list here
 * Skill(agent-reference)
 * Bash(agent-reference get @tanstack/react-virtual)
-  ⎿ @tanstack/react-virtual@3.14.11 -> ~/.agent-reference/src/react-virtual@3.14.11
+  ⎿ ~/.agent-reference/src/react-virtual@3.14.11
 * Read(…/react-virtual@3.14.11/packages/react-virtual/src/index.tsx)
   ⎿ export function useVirtualizer<
 * Update(src/List.tsx)
@@ -233,14 +233,14 @@ All of it is cache. Delete any of it and the next `get` rebuilds what it needs, 
 ```text
 > Implement an edit tool like pi's, using Effect v4
 * Bash(agent-reference get effect)
-  ⎿ effect -> ~/.agent-reference/src/effect@4.0.0-rc.111
+  ⎿ ~/.agent-reference/src/effect@4.0.0-rc.111
 * Bash(agent-reference get effect-docs)
-  ⎿ effect-docs -> ~/.agent-reference/src/effect-website/docs/v4
+  ⎿ ~/.agent-reference/src/effect-website/docs/v4
 * Read(…/docs/v4/platform/file-system.mdx)
 * Update(agent-reference.json)
   ⎿ "pi": { "source": "github:earendil-works/pi", … }
 * Bash(agent-reference get pi)
-  ⎿ pi -> ~/.agent-reference/src/pi
+  ⎿ ~/.agent-reference/src/pi
 * Read(…/pi/packages/coding-agent/src/core/tools/edit.ts)
 ```
 
@@ -273,12 +273,12 @@ Committed beside your `package.json`. Your agent writes it and adds to it as it 
 ```text
 > can remotion render a video right in the browser? if so wire it up
 * Bash(agent-reference get remotion)
-  ⎿ remotion -> ~/.agent-reference/src/remotion
+  ⎿ ~/.agent-reference/src/remotion
 * Read(…/remotion/packages/webcodecs/README.md)
 * Update(src/Export.tsx)
 > copy codex's shell approval flow into ours
 * Bash(agent-reference get codex)
-  ⎿ codex -> ~/.agent-reference/src/codex
+  ⎿ ~/.agent-reference/src/codex
 * Read(…/codex/codex-rs/core/src/exec_policy.rs)
 * Update(src/approval.ts)
 ```
@@ -337,9 +337,9 @@ Committed beside your `package.json`. Your agent writes it and adds to it as it 
 ```text
 > upgrade the chat route to ai v7
 * Bash(agent-reference get ai)
-  ⎿ ai@6.0.43 -> ~/.agent-reference/src/ai@6.0.43/packages/ai
+  ⎿ ~/.agent-reference/src/ai@6.0.43/packages/ai
 * Bash(agent-reference get ai@7.0.78)
-  ⎿ ai@7.0.78 -> ~/.agent-reference/src/ai@7.0.78/packages/ai
+  ⎿ ~/.agent-reference/src/ai@7.0.78/packages/ai
 * Read(…/ai@7.0.78/packages/ai/CHANGELOG.md)
 * Update(src/routes/chat.ts)
 ```
@@ -398,9 +398,9 @@ Committed beside your `package.json`. Your agent writes it and adds to it as it 
 ```text
 > Implement context compaction based on how other harnesses do it
 * Bash(agent-reference get harnesses)
-  ⎿ pi -> ~/.agent-reference/src/pi
-    codex -> ~/.agent-reference/src/codex
-    opencode -> ~/.agent-reference/src/opencode
+  ⎿ ~/.agent-reference/src/pi
+    ~/.agent-reference/src/codex
+    ~/.agent-reference/src/opencode
 * Read(…/coding-agent/src/core/compaction/compaction.ts)
 ```
 
@@ -523,8 +523,8 @@ Commands:
 
 Options:
   --json          Print machine-readable JSON.
-  --path          For get: the resolved paths alone, one per line, for a shell
-                  variable. Problems still print, on stderr.
+  --path          For get: the paths and any problem, without the line that names
+                  each one.
   --log           For activity: the runs themselves, not the summary.
   --prune         For store: delete stale checkouts.
   --days <n>      For store --prune: age threshold in days. Default 30. For
@@ -567,7 +567,7 @@ package versions read from pnpm-lock.yaml
 ```text
 # a name in, a path out. This is the one agents live in
 $ agent-reference get brief
-brief -> ~/code/my-app/notes/brief.md
+~/code/my-app/notes/brief.md
 ```
 
 #### agent-reference activity
